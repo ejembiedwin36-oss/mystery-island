@@ -1,7 +1,7 @@
 
 // ========================================
 // MYSTERY ISLAND - THE LOST LIGHTHOUSE
-// First mobile game scene
+// Mobile game
 // ========================================
 
 // Find the canvas from our HTML page.
@@ -9,6 +9,10 @@ const canvas = document.getElementById("game-canvas");
 
 // Get the drawing tool.
 const ctx = canvas.getContext("2d");
+
+// Get the energy display and game message area.
+const energyDisplay = document.getElementById("energy");
+const message = document.getElementById("message");
 
 // Explorer's starting position.
 let player = {
@@ -20,10 +24,20 @@ let player = {
 // Explorer's inventory.
 let inventory = [];
 
+// Explorer's energy.
+let energy = 5;
+const MAX_ENERGY = 5;
 
 // Collection status of island items.
 let ropeCollected = false;
 let lanternCollected = false;
+
+
+// Update the energy displayed on the screen.
+function updateEnergyDisplay() {
+    energyDisplay.textContent = energy;
+}
+
 
 // Draw a palm tree.
 function drawTree(x, y) {
@@ -130,9 +144,6 @@ function drawLantern(x, y) {
 }
 
 
-
-
-
 // Draw the explorer.
 function drawExplorer(x, y) {
 
@@ -209,15 +220,15 @@ function drawWorld() {
     // Lighthouse.
     drawLighthouse();
 
-   // Draw rope only if it has not been collected.
-if (!ropeCollected) {
-    drawRope(130, 245);
-}
+    // Draw rope only if it has not been collected.
+    if (!ropeCollected) {
+        drawRope(130, 245);
+    }
 
-// Draw lantern only if it has not been collected.
-if (!lanternCollected) {
-    drawLantern(700, 320);
-}
+    // Draw lantern only if it has not been collected.
+    if (!lanternCollected) {
+        drawLantern(700, 320);
+    }
 
     // Explorer.
     drawExplorer(player.x, player.y);
@@ -231,6 +242,9 @@ if (!lanternCollected) {
 
 // Draw the island when the page loads.
 drawWorld();
+
+// Display the explorer's starting energy.
+updateEnergyDisplay();
 
 
 // Check whether a position is inside the sandy island.
@@ -246,16 +260,13 @@ function isInsideIsland(x, y) {
     return (horizontal * horizontal) + (vertical * vertical) <= 1;
 }
 
+
 // Calculate the distance between two positions.
 function calculateDistance(x1, y1, x2, y2) {
 
-    // Calculate the horizontal distance.
     let xDistance = x2 - x1;
-
-    // Calculate the vertical distance.
     let yDistance = y2 - y1;
 
-    // Calculate and return the actual distance.
     return Math.sqrt(
         (xDistance * xDistance) +
         (yDistance * yDistance)
@@ -263,9 +274,14 @@ function calculateDistance(x1, y1, x2, y2) {
 }
 
 
-// Move the explorer in the chosen direction.
-
+// Move the explorer and manage energy.
 function movePlayer(xChange, yChange) {
+
+    // Stop movement if the explorer has no energy.
+    if (energy <= 0) {
+        message.textContent = "Game over! You have no energy left.";
+        return;
+    }
 
     // Calculate the proposed position.
     let newX = player.x + xChange;
@@ -277,15 +293,33 @@ function movePlayer(xChange, yChange) {
         // Accept the new position.
         player.x = newX;
         player.y = newY;
+
+        // Deduct one energy point.
+        energy--;
+
+        // Update the energy display.
+        updateEnergyDisplay();
+
+        // Show the remaining energy.
+        message.textContent = "You moved! Energy remaining: " + energy;
+
+        // Show game-over message when energy reaches zero.
+        if (energy === 0) {
+            message.textContent = "Game over! You have no energy left.";
+        }
+
+    } else {
+
+        // Blocked movement does not consume energy.
+        message.textContent = "You cannot move outside the island!";
     }
 
     // Redraw the island.
     drawWorld();
 
-    // Let's temporarily add a message
+    // Display the explorer's position in the console.
     console.log("Explorer position:", player.x, player.y);
 }
-
 
 
 // RIGHT button.
@@ -315,10 +349,7 @@ document.getElementById("move-down").addEventListener("click", function () {
 // COLLECT ITEM button.
 document.getElementById("collect-item").addEventListener("click", function () {
 
-    // Get the message area from the HTML page.
-    const message = document.getElementById("message");
-
-    // Calculate the distance between the explorer and the rope.
+    // Calculate the distance to the rope.
     let distanceToRope = calculateDistance(
         player.x,
         player.y,
@@ -326,7 +357,7 @@ document.getElementById("collect-item").addEventListener("click", function () {
         245
     );
 
-    // Calculate the distance between the explorer and the lantern.
+    // Calculate the distance to the lantern.
     let distanceToLantern = calculateDistance(
         player.x,
         player.y,
@@ -366,13 +397,11 @@ document.getElementById("collect-item").addEventListener("click", function () {
     } else {
 
         message.textContent = "Move closer to an item to collect it.";
-
     }
-
 });
 
 
- // VIEW INVENTORY button.
+// VIEW INVENTORY button.
 document.getElementById("view-inventory").addEventListener("click", function () {
 
     // Get the inventory panel.
@@ -403,28 +432,23 @@ document.getElementById("view-inventory").addEventListener("click", function () 
             // Give the box its CSS class.
             itemElement.className = "inventory-item";
 
+            // Choose an icon for the item.
+            let itemIcon = "";
 
-            
-// Choose an icon for the item.
-let itemIcon = "";
+            if (item === "Rope") {
+                itemIcon = "\u{1FAE2}";
+            }
 
-if (item === "Rope") {
-    itemIcon = "🪢";
-}
+            if (item === "Lantern") {
+                itemIcon = "\u{1F3EE}";
+            }
 
-if (item === "Lantern") {
-    itemIcon = "🏮";
-}
-
-// Display the icon and item name.
-itemElement.textContent = itemIcon + " " + item;
-
+            // Display the icon and item name.
+            itemElement.textContent = itemIcon + " " + item;
 
             // Add the box to the inventory panel.
             inventoryItems.appendChild(itemElement);
-
         });
-
     }
 
     // Display the total number of items.
@@ -432,7 +456,6 @@ itemElement.textContent = itemIcon + " " + item;
 
     // Make the inventory panel visible.
     inventoryPanel.hidden = false;
-
 });
 
 
@@ -444,5 +467,4 @@ document.getElementById("close-inventory").addEventListener("click", function ()
 
     // Hide the inventory panel.
     inventoryPanel.hidden = true;
-
 });
